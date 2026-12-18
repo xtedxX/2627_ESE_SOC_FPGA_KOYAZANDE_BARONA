@@ -17,13 +17,13 @@ Conception d'un système **Linux embarqué sur SoC FPGA** (Intel/Altera Cyclone 
 | **TP1** | Système Linux embarqué | ✅ Terminé | Bootloader U-Boot, noyau Linux, rootfs Debian `trixie` et carte SD bootable |
 | **TP2** | Accès LED HPS | ✅ Terminé | Contrôle de `hps_led0` via `sysfs`, `/dev/mem` (`mmap`) et module noyau (`ioremap`, timer, `procfs`) |
 | **TP3** | IP Custom, Bridges & IRQ | ✅ Terminé | Bitstream FPGA, activation des bridges, IP `custom_leds`, Device Tree et driver IRQ `button_counter` |
-| **TP4** | Projet Breakout HDMI | 🔄 En cours | **Étapes 1–2 ✅** (`encoder_avalon` + `/dev/encoder0..1` et HDMI 720p60 autonome validés) ; **Étapes 3–4 ⏳** (IP Sprites, jeu) |
+| **TP4** | Projet Breakout HDMI | ✅ Terminé | IP `sprites_avalon` (64 sprites, CDC, IRQ VSync), driver `/dev/game`, boutons/LEDs TELECRAN et jeu Breakout 2 joueurs (`vs` et `coop`) validés sur carte |
 
 ---
 
 ## Project Structure
 
-> Les builds Quartus, le noyau `linux-socfpga` et la toolchain ARM résident sur les postes Linux de l'école (`emb/`). Les dossiers `tp1/` à `tp3/` ci-dessous rassemblent les fichiers sources, drivers et configurations correspondants.
+> Les builds Quartus, le noyau `linux-socfpga` et la toolchain ARM résident sur les postes Linux de l'école (`emb/`). Les dossiers `tp1/` à `tp4/` ci-dessous rassemblent les fichiers sources, drivers et configurations correspondants.
 
 ```text
 .
@@ -65,16 +65,26 @@ Conception d'un système **Linux embarqué sur SoC FPGA** (Intel/Altera Cyclone 
     ├── spec-tp4.md                        # Spécification technique (architecture, registres, CDC, IRQ)
     ├── vhdl/                              # IPs VHDL et top-level du projet
     │   ├── encoder_avalon.vhd             # Décodeur quadratique + anti-rebond sur bus Avalon-MM (validé)
+    │   ├── sprites_avalon.vhd             # IP 64 sprites double banque CDC, IRQ VSync, boutons & LEDs (validé)
     │   ├── hdmi_generator.vhd             # Générateur de synchro HDMI 720p60 CEA-861 VIC 4 (validé)
     │   ├── adv7513_config.vhd             # Séquenceur d'initialisation de l'émetteur HDMI ADV7513 (validé)
     │   ├── i2c_write3.vhd                 # Maître I2C open-drain pour la configuration ADV7513 (validé)
     │   ├── hdmi_standalone.vhd            # Wrapper Ticket 02 : mire RGB 720p60 + diagnostic LEDs (validé)
-    │   └── DE10_NANO_SoC_GHRD.v           # Top-level Quartus avec PLL 74,25 MHz et chaîne HDMI
+    │   └── DE10_NANO_SoC_GHRD.v           # Top-level Quartus avec PLL 74,25 MHz, chaîne HDMI et TELECRAN
     ├── driver_encoder/                    # Driver noyau multi-instances (/dev/encoder0, /dev/encoder1)
-    │   ├── encoder.c                      # Platform driver (devm_kzalloc + IDA, read/write position)
+    │   ├── encoder.c                      # Platform driver (devm_kzalloc + IDA, read delta avec RAZ)
     │   └── Makefile
-    └── test_encoder/                      # Programme C de validation bout-en-bout des encodeurs
-        ├── test_encoder.c                 # Lecture temps réel de /dev/encoder0 et /dev/encoder1
+    ├── driver_game/                       # Driver noyau /dev/game (IRQ VSync, sprites, boutons, LEDs)
+    │   ├── game_sprites.c                 # Wait queue VSync, pwrite sprites/COMMIT/LEDs, pread boutons
+    │   └── Makefile
+    ├── test_encoder/                      # Programme C de validation bout-en-bout des encodeurs
+    │   ├── test_encoder.c                 # Lecture temps réel de /dev/encoder0 et /dev/encoder1
+    │   └── Makefile
+    ├── test_game/                         # Programme C de validation /dev/game (VSync, IRQ, boutons, LEDs)
+    │   ├── test_game.c
+    │   └── Makefile
+    └── breakout/                          # Jeu Breakout 2 joueurs HDMI 720p60 (modes vs et coop)
+        ├── breakout.c                     # Boucle 60 Hz, physique, collisions, HUD et LEDs TELECRAN
         └── Makefile
 ```
 
@@ -89,6 +99,38 @@ Conception d'un système **Linux embarqué sur SoC FPGA** (Intel/Altera Cyclone 
 | **Conflit Driver (TP3)** | Le driver `button_counter` n'est jamais appelé (`probe` ignoré) | `compatible = "altr,pio-1.0"` est capturé par `gpio-altera` intégré au noyau ; utiliser un `compatible` dédié (`nca,button-counter`). |
 | **Noyau & IRQ (TP2–TP4)** | Erreurs de compilation module ARM ; tempête d'interruptions figeant la carte | Ajouter `CFLAGS_MODULE = -fno-pic` ; mapper `f2h_irq0` en `40 + irq_num` (`interrupts = <0 41 4>`) et acquitter `edgecapture` dans le handler. |
 | **Quartus Qsys (TP4)** | Conflit d'adresses `0x0000..0x3ffff` et erreurs Component Editor | Connecter `encoder_0`/`encoder_1` sur `mm_bridge_0.m0` (pas directement sur `h2f_lw_axi_master`) et associer horloge/reset à `avalon_slave`. |
+| **Adressage Qsys / DTS (TP4)** | `/dev/encoder*` lisait les coordonnées des sprites au lieu du delta | `sprites_0` était en `0x0000` et `encoder_0/1` en `0x0808`/`0x080c` dans Qsys, alors que le DTS pointait sur `0xff240000` et `0xff206000` (aliasing). Aligner le DTS sur `0xff200000`, `0xff200808` et `0xff20080c`, recompiler le `.dtb` et le copier sur `/dev/mmcblk0p1`. |
+
+---
+
+## Utilisation du jeu Breakout (TP4)
+
+Compilation croisée (depuis `tp4/`) et déploiement :
+
+```bash
+export ARCH=arm
+export CROSS_COMPILE=arm-none-linux-gnueabihf-
+
+make -C driver_encoder && make -C driver_game
+make -C test_encoder   && make -C test_game && make -C breakout
+
+scp driver_encoder/encoder.ko driver_game/game_sprites.ko \
+    test_encoder/test_encoder test_game/test_game breakout/breakout root@<IP_CARTE>:~
+```
+
+Sur la DE10-Nano :
+
+```bash
+insmod /root/encoder.ko
+insmod /root/game_sprites.ko
+
+/root/breakout vs     # Mode compétitif face-à-face (par défaut)
+/root/breakout coop   # Mode coopératif à deux raquettes en bas
+```
+
+- **Encodeurs (`/dev/encoder0`, `/dev/encoder1`)** : déplacent les deux raquettes (haut/bas en `vs`, bas-gauche/bas-droite en `coop`).
+- **Boutons (`LEFT_PB`, `RIGHT_PB`)** : lancer la balle, mettre en pause / reprendre, ou relancer une manche après *Game Over*.
+- **LEDs TELECRAN (`LED0..LED9`)** : affichent les vies restantes (`LED0..4` / `LED5..9` en `vs`, 2 LEDs par vie partagée en `coop`) et clignotent en pause.
 
 ---
 

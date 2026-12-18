@@ -7,8 +7,11 @@ module DE10_NANO_SoC_GHRD(
 
     input LEFT_A,
     input LEFT_B,
+    input LEFT_PB,
     input RIGHT_A,
     input RIGHT_B,
+    input RIGHT_PB,
+    output [9:0] TELECRAN_LED,
     //////////// CLOCK //////////
     input               FPGA_CLK1_50,
     input               FPGA_CLK2_50,
@@ -205,12 +208,27 @@ soc_system u0(
                .encoder_0_conduit_end_enc_b (LEFT_B),
                .encoder_1_conduit_end_enc_a (RIGHT_A),
                .encoder_1_conduit_end_enc_b (RIGHT_B),
+               .sprites_0_video_clk_pixel     (clk_74m25),
+               .sprites_0_video_reset_pixel_n (KEY[0] & pll_locked),
+               .sprites_0_video_i_x           (hdmi_x),
+               .sprites_0_video_i_y           (hdmi_y),
+               .sprites_0_video_i_active      (hdmi_active),
+               .sprites_0_video_i_new_frame   (hdmi_new_frame),
+               .sprites_0_video_o_rgb         (hdmi_rgb),
+               .sprites_0_telecran_i_btn_left (LEFT_PB),
+               .sprites_0_telecran_i_btn_right(RIGHT_PB),
+               .sprites_0_telecran_o_leds     (TELECRAN_LED)
 
            );
 
-// --- Ticket 02 : Contrôleur HDMI 720p60 autonome (mire RGB) ---
-wire clk_74m25;   // Horloge pixel 74,25 MHz générée par la PLL
-wire pll_locked;  // Passe à '1' quand la PLL est verrouillée et stable
+// --- Ticket 02 / 03 : Contrôleur HDMI 720p60 raccordé à sprites_avalon ---
+wire clk_74m25;       // Horloge pixel 74,25 MHz générée par la PLL
+wire pll_locked;      // Passe à '1' quand la PLL est verrouillée et stable
+wire [10:0] hdmi_x;
+wire [9:0]  hdmi_y;
+wire        hdmi_active;
+wire        hdmi_new_frame;
+wire [23:0] hdmi_rgb;
 
 // PLL : convertit l'horloge carte 50 MHz en horloge pixel 74,25 MHz (720p60)
 pll_hdmi u_pll_hdmi (
@@ -220,7 +238,7 @@ pll_hdmi u_pll_hdmi (
     .locked   (pll_locked)    // Indicateur de verrouillage de la PLL
 );
 
-// Chaîne HDMI autonome : config I2C ADV7513 + générateur de synchro + mire RGB
+// Chaîne HDMI : config I2C ADV7513 + générateur de synchro + conduit sprites_avalon
 hdmi_standalone u_hdmi_standalone (
     .clk_50       (FPGA_CLK1_50), // Horloge 50 MHz pour le maître I2C
     .clk_74m25    (clk_74m25),    // Horloge pixel 74,25 MHz
@@ -238,6 +256,13 @@ hdmi_standalone u_hdmi_standalone (
     .hdmi_tx_hs   (HDMI_TX_HS),   // Synchronisation horizontale
     .hdmi_tx_vs   (HDMI_TX_VS),   // Synchronisation verticale
     .hdmi_tx_d    (HDMI_TX_D),    // Pixel RGB 24 bits [23:16]=R, [15:8]=G, [7:0]=B
+
+    // Conduit vidéo vers/depuis sprites_avalon
+    .o_x          (hdmi_x),
+    .o_y          (hdmi_y),
+    .o_active     (hdmi_active),
+    .o_new_frame  (hdmi_new_frame),
+    .i_rgb        (hdmi_rgb),
 
     // LEDs de diagnostic sur la DE10-Nano
     .o_i2c_ready  (LED[0]),       // Allumée quand les 32 registres de l'ADV7513 sont configurés
