@@ -1,0 +1,38 @@
+/*
+ * Extrait ajouté à arch/arm/boot/dts/intel/socfpga/socfpga_cyclone5_de0_nano_soc.dts
+ */
+
+&fpga_bridge0 {
+    status = "okay";
+    bridge-enable = <1>;
+};
+
+&fpga_bridge1 {
+    status = "okay";
+    bridge-enable = <1>;
+};
+
+&fpga_bridge2 {
+    status = "okay";
+    bridge-enable = <1>;
+};
+
+&fpga_bridge3 {
+    status = "okay";
+    bridge-enable = <1>;
+};
+
+/ {
+    soc {
+        custom_leds_0: leds@ff200000 {
+            compatible = "nca,custom-leds";
+            reg = <0xff200000 0x8>;
+        };
+
+        button_counter: buttons@ff205000 {
+            compatible = "nca,button-counter";
+            reg = <0xff205000 0x10>;
+            interrupts = <0 41 4>;
+        };
+    };
+};

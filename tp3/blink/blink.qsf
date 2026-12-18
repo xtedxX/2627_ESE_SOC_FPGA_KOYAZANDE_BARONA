@@ -1,0 +1,24 @@
+# Pin & IO_STANDARD assignments for DE10-Nano (5CSEBA6U23I7)
+set_location_assignment PIN_V11 -to i_clk
+set_location_assignment PIN_AH16 -to i_key[1]
+set_location_assignment PIN_AH17 -to i_key[0]
+set_location_assignment PIN_AA23 -to o_leds[7]
+set_location_assignment PIN_Y16 -to o_leds[6]
+set_location_assignment PIN_AE26 -to o_leds[5]
+set_location_assignment PIN_AF26 -to o_leds[4]
+set_location_assignment PIN_V15 -to o_leds[3]
+set_location_assignment PIN_V16 -to o_leds[2]
+set_location_assignment PIN_AA24 -to o_leds[1]
+set_location_assignment PIN_W15 -to o_leds[0]
+
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to i_key[0]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to i_key[1]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to i_clk
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to o_leds[7]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to o_leds[6]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to o_leds[5]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to o_leds[4]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to o_leds[3]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to o_leds[2]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to o_leds[1]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to o_leds[0]
