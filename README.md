@@ -1,11 +1,8 @@
 # SoC FPGA — DE10-Nano (ENSEA 3A ESE)
 
-![Last Commit](https://img.shields.io/github/last-commit/xtedxX/2627_ESE_SOC_FPGA_KOYAZANDE_BARONA?style=flat-square)
-![Repo Size](https://img.shields.io/github/repo-size/xtedxX/2627_ESE_SOC_FPGA_KOYAZANDE_BARONA?style=flat-square)
 ![Platform](https://img.shields.io/badge/Platform-DE10--Nano%20(Cyclone%20V)-0071C5?style=flat-square)
 ![OS](https://img.shields.io/badge/OS-Embedded%20Linux%20(Debian%20%2B%20U--Boot)-FCC624?style=flat-square&logo=linux&logoColor=black)
 ![Languages](https://img.shields.io/badge/Stack-VHDL%20%7C%20C%20%7C%20Device%20Tree-blue?style=flat-square)
-![Status](https://img.shields.io/badge/Statut-TP4%20en%20cours-orange?style=flat-square)
 
 Conception d'un système **Linux embarqué sur SoC FPGA** (Intel/Altera Cyclone V — Terasic DE10-Nano) : de la génération de l'image bootable (SPL, U-Boot, noyau `socfpga-7.0`, Debian `armhf`) jusqu'au développement d'IP matérielles en VHDL, de drivers noyau Linux et d'un jeu **Casse-Brique 2 joueurs sur HDMI 720p60** piloté par encodeurs rotatifs.
 
