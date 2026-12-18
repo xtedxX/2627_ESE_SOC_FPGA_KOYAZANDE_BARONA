@@ -17,7 +17,7 @@ Conception d'un système **Linux embarqué sur SoC FPGA** (Intel/Altera Cyclone 
 | **TP1** | Système Linux embarqué | ✅ Terminé | Bootloader U-Boot, noyau Linux, rootfs Debian `trixie` et carte SD bootable |
 | **TP2** | Accès LED HPS | ✅ Terminé | Contrôle de `hps_led0` via `sysfs`, `/dev/mem` (`mmap`) et module noyau (`ioremap`, timer, `procfs`) |
 | **TP3** | IP Custom, Bridges & IRQ | ✅ Terminé | Bitstream FPGA, activation des bridges, IP `custom_leds`, Device Tree et driver IRQ `button_counter` |
-| **TP4** | Projet Breakout HDMI | 🔄 En cours | **Étape 1 ✅** (`encoder_avalon` + `/dev/encoder0..1` validés) ; **Étapes 2–4 ⏳** (HDMI 720p60, IP Sprites, jeu) |
+| **TP4** | Projet Breakout HDMI | 🔄 En cours | **Étapes 1–2 ✅** (`encoder_avalon` + `/dev/encoder0..1` et HDMI 720p60 autonome validés) ; **Étapes 3–4 ⏳** (IP Sprites, jeu) |
 
 ---
 
@@ -63,11 +63,13 @@ Conception d'un système **Linux embarqué sur SoC FPGA** (Intel/Altera Cyclone 
 └── tp4/                                   # TP4 : Console Casse-Brique 2 joueurs sur HDMI 720p60
     ├── tp4.md                             # Sujet du projet TP4
     ├── spec-tp4.md                        # Spécification technique (architecture, registres, CDC, IRQ)
-    ├── vhdl/                              # IPs VHDL du projet
+    ├── vhdl/                              # IPs VHDL et top-level du projet
     │   ├── encoder_avalon.vhd             # Décodeur quadratique + anti-rebond sur bus Avalon-MM (validé)
-    │   ├── hdmi_generator.vhd             # Générateur de synchro HDMI 720p60 CEA-861 VIC 4
-    │   ├── adv7513_config.vhd             # Séquenceur d'initialisation de l'émetteur HDMI ADV7513
-    │   └── i2c_write3.vhd                 # Maître I2C open-drain pour la configuration ADV7513
+    │   ├── hdmi_generator.vhd             # Générateur de synchro HDMI 720p60 CEA-861 VIC 4 (validé)
+    │   ├── adv7513_config.vhd             # Séquenceur d'initialisation de l'émetteur HDMI ADV7513 (validé)
+    │   ├── i2c_write3.vhd                 # Maître I2C open-drain pour la configuration ADV7513 (validé)
+    │   ├── hdmi_standalone.vhd            # Wrapper Ticket 02 : mire RGB 720p60 + diagnostic LEDs (validé)
+    │   └── DE10_NANO_SoC_GHRD.v           # Top-level Quartus avec PLL 74,25 MHz et chaîne HDMI
     ├── driver_encoder/                    # Driver noyau multi-instances (/dev/encoder0, /dev/encoder1)
     │   ├── encoder.c                      # Platform driver (devm_kzalloc + IDA, read/write position)
     │   └── Makefile
